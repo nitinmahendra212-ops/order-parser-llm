@@ -10,7 +10,7 @@ the base model, a rule-based parser and an API model on accuracy, cost and laten
 - [x] 3. CI workflow (ruff + pytest on every push)
 
 ## Synthetic data
-- [ ] 4. Domain vocabulary: garments, body measurements, alteration verbs, date phrases in English, Hindi and Telugu (romanised and native script)
+- [x] 4. Domain vocabulary: garments, body measurements, alteration verbs, date phrases in English, Hindi and Telugu (romanised and native script)
 - [ ] 5. Message generator: code-mixing, abbreviations, typos, emojis, voice-note style run-ons
 - [ ] 6. Dataset builder: train/val/test JSONL, deduplication, stratified by language mix
 - [ ] 7. Hand-written test set of realistic messages (~60) kept separate from synthetic data
