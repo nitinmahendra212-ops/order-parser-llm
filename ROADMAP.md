@@ -5,9 +5,9 @@ orders (English / Hindi / Telugu, often mixed and romanised) into validated JSON
 the base model, a rule-based parser and an API model on accuracy, cost and latency.
 
 ## Foundations
-- [ ] 1. Package scaffold (`src/orderparser`, pyproject, ruff, pytest)
-- [ ] 2. Order schema with pydantic: garment, measurements, changes, deadline, reference, notes
-- [ ] 3. CI workflow (ruff + pytest on every push)
+- [x] 1. Package scaffold (`src/orderparser`, pyproject, ruff, pytest)
+- [x] 2. Order schema with pydantic: garment, measurements, changes, deadline, reference, notes
+- [x] 3. CI workflow (ruff + pytest on every push)
 
 ## Synthetic data
 - [ ] 4. Domain vocabulary: garments, body measurements, alteration verbs, date phrases in English, Hindi and Telugu (romanised and native script)
