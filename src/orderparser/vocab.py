@@ -44,7 +44,7 @@ MEASUREMENTS: dict[MeasurementName, SurfaceForms] = {
     MeasurementName.BACK_NECK: {"en": ["back neck", "back neck depth", "BN"], "hi": ["peeche ka gala", "back gala"], "te": ["back neck", "venaka meda"]},
     MeasurementName.NECK_ROUND: {"en": ["neck", "neck round", "collar"], "hi": ["gala", "collar", "गला"], "te": ["neck", "meda", "మెడ"]},
     MeasurementName.INSEAM: {"en": ["inseam", "inside length"], "hi": ["inseam", "andar ki lambai"], "te": ["inseam"]},
-    MeasurementName.THIGH: {"en": ["thigh"], "hi": ["thigh", "jangh"], "te": ["thigh", "thoda"]},
+    MeasurementName.THIGH: {"en": ["thigh"], "hi": ["thigh", "jangh"], "te": ["thigh"]},
 }
 
 # Words for the garment part a change applies to.

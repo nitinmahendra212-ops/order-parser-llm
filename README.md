@@ -65,6 +65,27 @@ model is rewarded for not inventing fields.
 | `reference` | object or null | `{kind: photo/link/previous_order, detail}` |
 | `notes` | str or null | free text: fabric, colour, lining; not scored |
 
+## Synthetic data
+
+There is no public dataset of tailoring orders, so training data is generated
+(`src/orderparser/generate.py`). An order is sampled first and the message is rendered from it,
+which keeps labels exact:
+
+- garment-aware sampling: measurements and alterations that make sense for the garment, realistic
+  ranges, inches or cm, no contradictory changes (add sleeves + sleeveless)
+- fragment-level code-mixing between English, Hindi and Telugu, mostly romanised with some
+  Devanagari / Telugu script (`src/orderparser/vocab.py`)
+- deadlines as relative days (`kal`, `repu`, `parso`), weekdays (`friday tak`, next occurrence),
+  or dates (`25th dec`, `25/12`, `25 tarikh`), resolved against the message date
+- chat noise: typos, stretched words, all-caps, emojis, shuffled fragment order
+
+```python
+from orderparser.generate import generate_examples
+
+for ex in generate_examples(3, seed=0):
+    print(ex.message, "->", ex.order.to_json())
+```
+
 ## Results
 
 Not run yet. Numbers will be filled in from `results/` once the fine-tune and evaluation are run.
