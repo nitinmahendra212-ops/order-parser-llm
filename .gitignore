@@ -223,7 +223,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Project
-data/
+data/*
 !data/handwritten/
 models/
 outputs/
