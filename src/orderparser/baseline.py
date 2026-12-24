@@ -230,7 +230,7 @@ def find_measurements(text: _Text) -> list[Measurement]:
 # --------------------------------------------------------------------------- garment, quantity
 
 _GARMENT_FORMS = {k: Garment(v) for k, v in vocab.all_forms(vocab.GARMENTS).items()}  # type: ignore[arg-type]
-_GARMENT = re.compile(rf"(?<!\w)(?:{_alt(list(_GARMENT_FORMS))})(?!\w)")
+_GARMENT = re.compile(rf"(?<!\w)(?P<g>{_alt(list(_GARMENT_FORMS))})(?:e?s)?(?!\w)")
 
 
 def find_garment(text: _Text) -> tuple[Garment, int]:
@@ -238,7 +238,7 @@ def find_garment(text: _Text) -> tuple[Garment, int]:
     m = _GARMENT.search(text.s)
     if not m:
         return Garment.OTHER, 1
-    garment = _GARMENT_FORMS[m.group(0)]
+    garment = _GARMENT_FORMS[m.group("g")]
     before = text.s[max(0, m.start() - 10):m.start()]
     after = text.s[m.end():m.end() + 6]
     qty = 1

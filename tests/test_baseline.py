@@ -84,3 +84,9 @@ def test_reasonable_accuracy_on_clean_synthetic(parser) -> None:
     deadline = sum(parser.parse(e.message, e.message_date).deadline == e.order.deadline for e in examples)
     assert garment / len(examples) > 0.9
     assert deadline / len(examples) > 0.9
+
+
+def test_plural_garment(parser) -> None:
+    order = parser.parse("Stitch 2 blouses same as last time", D)
+    assert order.garment == "blouse" and order.quantity == 2
+    assert parser.parse("4 petticoats kavali", D).quantity == 4
