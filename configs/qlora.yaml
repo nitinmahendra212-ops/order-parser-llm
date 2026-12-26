@@ -1,0 +1,27 @@
+# QLoRA settings sized for a free Colab T4 (16 GB).
+base_model: Qwen/Qwen2.5-0.5B-Instruct
+train_file: data/synthetic/train.jsonl
+val_file: data/synthetic/val.jsonl
+output_dir: outputs/qlora-qwen0.5b
+load_in_4bit: true
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: all-linear
+epochs: 1
+learning_rate: 2.0e-4
+batch_size: 8
+grad_accum: 2
+max_length: 768
+warmup_ratio: 0.03
+lr_scheduler: cosine
+logging_steps: 20
+eval_steps: 200
+save_steps: 200
+max_val_samples: 500
+seed: 42
+# T4 has no bf16; set true on A100/L4
+bf16: false
+gradient_checkpointing: true
+report_to: none
