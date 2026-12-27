@@ -29,3 +29,14 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t orderparser .
+      - run: |
+          docker run -d --name op -p 8000:8000 orderparser
+          for i in $(seq 1 20); do curl -fs localhost:8000/health && break; sleep 1; done
+          curl -fs -X POST localhost:8000/parse -H 'content-type: application/json' \
+            -d '{"message": "blouse bust 34 waist 30", "message_date": "2026-03-01"}' | grep -q '"garment":"blouse"'

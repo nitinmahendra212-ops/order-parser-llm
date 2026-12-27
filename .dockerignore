@@ -1,0 +1,11 @@
+.git
+.github
+data
+models
+outputs
+results
+notebooks
+tests
+**/__pycache__
+.pytest_cache
+.ruff_cache
