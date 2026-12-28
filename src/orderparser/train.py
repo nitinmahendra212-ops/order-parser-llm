@@ -3,9 +3,8 @@
 The config and dataset preparation are plain Python so they can be tested without torch. The
 training step imports torch, transformers, peft and trl only when it runs.
 
-Examples use TRL's conversational prompt-completion format: the prompt is the shared system and
-user messages from ``prompt.build_messages`` and the completion is the compact JSON target, so the
-loss is computed on the JSON only.
+Examples come from ``prompt.training_example`` (prompt-completion format), the same prompt the
+predictors use at inference time.
 """
 
 from __future__ import annotations
@@ -13,14 +12,12 @@ from __future__ import annotations
 import inspect
 import json
 from dataclasses import asdict, dataclass, field, fields
-from datetime import date
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from orderparser.prompt import ChatMessage, build_messages, target_text
-from orderparser.schema import Order
+from orderparser.prompt import ChatMessage, training_example
 
 
 @dataclass
@@ -89,19 +86,13 @@ def parse_overrides(pairs: list[str]) -> dict[str, Any]:
     return out
 
 
-def sft_example(record: dict[str, Any]) -> dict[str, list[ChatMessage]]:
-    order = Order.model_validate(record["order"])
-    prompt = build_messages(record["message"], date.fromisoformat(record["message_date"]))
-    return {"prompt": prompt, "completion": [{"role": "assistant", "content": target_text(order)}]}
-
-
 def load_sft_records(path: Path, limit: int | None = None) -> list[dict[str, list[ChatMessage]]]:
     out = []
     with path.open(encoding="utf-8") as fh:
         for line in fh:
             if not line.strip():
                 continue
-            out.append(sft_example(json.loads(line)))
+            out.append(training_example(json.loads(line)))
             if limit is not None and len(out) >= limit:
                 break
     return out

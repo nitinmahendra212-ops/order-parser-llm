@@ -49,10 +49,10 @@ def target_text(order: Order) -> str:
 
 
 def training_example(record: dict[str, Any]) -> dict[str, list[ChatMessage]]:
-    """Turn a dataset record into the ``messages`` format used by TRL's SFTTrainer."""
+    """Dataset record -> TRL prompt-completion example, so the loss is on the JSON only."""
     order = Order.model_validate(record["order"])
-    msgs = build_messages(record["message"], date.fromisoformat(record["message_date"]))
-    return {"messages": [*msgs, {"role": "assistant", "content": target_text(order)}]}
+    prompt = build_messages(record["message"], date.fromisoformat(record["message_date"]))
+    return {"prompt": prompt, "completion": [{"role": "assistant", "content": target_text(order)}]}
 
 
 class ChatTokenizer(Protocol):

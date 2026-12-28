@@ -36,9 +36,8 @@ def test_target_is_compact_and_round_trips() -> None:
 def test_training_examples_round_trip() -> None:
     for e in generate_examples(100, seed=4):
         ex = training_example(e.to_record())
-        msgs = ex["messages"]
-        assert [m["role"] for m in msgs] == ["system", "user", "assistant"]
-        assert Order.model_validate(json.loads(msgs[2]["content"])) == e.order
+        assert [m["role"] for m in ex["prompt"] + ex["completion"]] == ["system", "user", "assistant"]
+        assert Order.model_validate(json.loads(ex["completion"][0]["content"])) == e.order
 
 
 class FakeTokenizer:

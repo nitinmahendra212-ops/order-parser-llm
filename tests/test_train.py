@@ -4,14 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from orderparser.prompt import SYSTEM_PROMPT
+from orderparser.prompt import SYSTEM_PROMPT, training_example
 from orderparser.train import (
     TrainConfig,
     filter_kwargs,
     load_sft_records,
     lora_kwargs,
     parse_overrides,
-    sft_example,
     sft_kwargs,
 )
 
@@ -38,8 +37,8 @@ def test_overrides_and_unknown_keys(tmp_path) -> None:
         parse_overrides(["oops"])
 
 
-def test_sft_example_is_prompt_completion() -> None:
-    ex = sft_example(RECORD)
+def test_training_example_is_prompt_completion() -> None:
+    ex = training_example(RECORD)
     assert [m["role"] for m in ex["prompt"]] == ["system", "user"]
     assert ex["prompt"][0]["content"] == SYSTEM_PROMPT
     assert "2026-03-02 (Monday)" in ex["prompt"][1]["content"]

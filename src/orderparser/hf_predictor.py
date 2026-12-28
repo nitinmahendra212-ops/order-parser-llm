@@ -27,14 +27,20 @@ def _inference_mode() -> Iterator[None]:
         yield
 
 
+def _compute_dtype() -> Any:
+    """bf16 where the GPU supports it (A100, L4), else fp16 (T4)."""
+    import torch
+
+    return torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
+
+
 def _quant_config(load_in_4bit: bool) -> Any:
     if not load_in_4bit:
         return None
-    import torch
     from transformers import BitsAndBytesConfig
 
     return BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-                              bnb_4bit_compute_dtype=torch.bfloat16)
+                              bnb_4bit_compute_dtype=_compute_dtype())
 
 
 def _load_base(model_id: str, load_in_4bit: bool) -> tuple[Any, Any]:
