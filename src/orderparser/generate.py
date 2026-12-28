@@ -199,7 +199,7 @@ def _sample_actions(garment: Garment, rng: random.Random) -> list[ChangeAction]:
     return actions
 
 
-def _sample_change(action: ChangeAction, garment: Garment, unit: str, used: set[ChangePart],
+def _sample_change(action: ChangeAction, garment: Garment, unit: Unit, used: set[ChangePart],
                    rng: random.Random) -> Change | None:
     lower = garment in _LOWER_GARMENTS
     if action in _SIZED_ACTIONS:
