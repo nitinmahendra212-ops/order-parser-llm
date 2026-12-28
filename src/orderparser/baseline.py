@@ -21,6 +21,7 @@ from orderparser.schema import (
     Order,
     Reference,
     ReferenceKind,
+    Unit,
 )
 
 _NUM = r"(?:1/2|½|half|aadha|\d{1,3}(?:\.\d+)?(?:\s?1/2|½)?)"
@@ -48,7 +49,7 @@ def parse_number(text: str) -> float:
     return float(text.strip()) + (0.5 if half else 0.0)
 
 
-def _unit_of(text: str | None) -> str | None:
+def _unit_of(text: str | None) -> Unit | None:
     if not text:
         return None
     return "cm" if re.search(_UNIT_CM + r"$", text.strip()) else "in" if re.search(_UNIT_IN + r"$", text.strip()) else None
@@ -205,7 +206,7 @@ def find_measurements(text: _Text) -> list[Measurement]:
     orders = [label_first, number_first]
     if number_first and (not label_first or number_first[0].start() < label_first[0].start()):
         orders.reverse()
-    found: dict[MeasurementName, tuple[float, str | None]] = {}
+    found: dict[MeasurementName, tuple[float, Unit | None]] = {}
     taken: list[tuple[int, int]] = []
     for matches in orders:
         for m in matches:
@@ -223,7 +224,7 @@ def find_measurements(text: _Text) -> list[Measurement]:
             found[name] = (value, _unit_of(m.group("unit")))
             taken.append(m.span())
     units = {u for _, u in found.values() if u}
-    default = "cm" if units == {"cm"} else "in"
+    default: Unit = "cm" if units == {"cm"} else "in"
     return [Measurement(name=n, value=v, unit=u or default) for n, (v, u) in found.items()]
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from enum import Enum
 from typing import Any, Protocol
 
 from orderparser.schema import ChangeAction, ChangePart, Garment, MeasurementName, Order, ReferenceKind
@@ -16,7 +17,7 @@ from orderparser.schema import ChangeAction, ChangePart, Garment, MeasurementNam
 ChatMessage = dict[str, str]
 
 
-def _values(enum: type) -> str:
+def _values(enum: type[Enum]) -> str:
     return ", ".join(e.value for e in enum)
 
 

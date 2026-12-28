@@ -25,6 +25,7 @@ from orderparser.schema import (
     Order,
     Reference,
     ReferenceKind,
+    Unit,
 )
 from orderparser.vocab import Lang
 
@@ -139,7 +140,7 @@ def sample_order(rng: random.Random, message_date: date, cfg: GeneratorConfig | 
     cfg = cfg or DEFAULT_CONFIG
     garment = rng.choice([g for g in Garment if g is not Garment.OTHER])
     names = MEASUREMENTS_BY_GARMENT[garment]
-    unit = "cm" if rng.random() < cfg.p_cm else "in"
+    unit: Unit = "cm" if rng.random() < cfg.p_cm else "in"
 
     mode = rng.choices(["new", "alter", "both"], weights=[0.5, 0.35, 0.15])[0] if names else "none"
     measurements: list[Measurement] = []

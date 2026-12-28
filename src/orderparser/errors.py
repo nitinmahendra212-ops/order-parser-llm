@@ -93,8 +93,8 @@ def analyze(rows: Sequence[dict[str, Any]], max_examples: int = 5) -> dict[str, 
         if gold.garment != pred.garment:
             garments[f"{gold.garment}->{pred.garment}"] += 1
         meas.update(measurement_errors(gold, pred))
-        if (kind := deadline_error(gold.deadline, pred.deadline)) is not None:
-            deadlines[kind] += 1
+        if (dl_error := deadline_error(gold.deadline, pred.deadline)) is not None:
+            deadlines[dl_error] += 1
         g_act = Counter(str(c.action) for c in gold.changes)
         p_act = Counter(str(c.action) for c in pred.changes)
         changes.update({f"missed:{a}": k for a, k in (g_act - p_act).items()})
