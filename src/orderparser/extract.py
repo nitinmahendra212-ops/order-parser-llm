@@ -197,15 +197,58 @@ def extract_json(raw: str) -> Extraction:
     return first
 
 
+_UNIT_ALIASES = {"inch": "in", "inches": "in", "\"": "in", "''": "in", "cms": "cm", "centimetre": "cm",
+                 "centimeter": "cm", "centimetres": "cm", "centimeters": "cm"}
+_NUM_WITH_UNIT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(in|inch|inches|\"|''|cm|cms)?\s*$", re.I)
+
+
 def _clean(value: Any, key: str | None = None) -> Any:
-    """Drop nulls and normalise enum-like strings ("Blouse " -> "blouse", "sleeve length" -> "sleeve_length")."""
+    """Drop nulls and empty strings, normalise enum-like strings ("Sleeve Length" -> "sleeve_length")."""
     if isinstance(value, dict):
-        return {k: _clean(v, k) for k, v in value.items() if v is not None}
+        return {k: _clean(v, k) for k, v in value.items() if not _empty(v)}
     if isinstance(value, list):
-        return [_clean(v) for v in value if v is not None]
+        return [_clean(v) for v in value if not _empty(v)]
     if isinstance(value, str) and key in _ENUM_KEYS:
-        return re.sub(r"[\s-]+", "_", value.strip().lower())
+        value = re.sub(r"[\s-]+", "_", value.strip().lower())
+        return _UNIT_ALIASES.get(value, value) if key == "unit" else value
     return value
+
+
+def _empty(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _split_amount(item: dict[str, Any], key: str) -> None:
+    """``{"value": "34.5 in"}`` -> ``{"value": 34.5, "unit": "in"}`` (an explicit unit wins)."""
+    raw = item.get(key)
+    if not isinstance(raw, str):
+        return
+    m = _NUM_WITH_UNIT.match(raw)
+    if not m:
+        return
+    item[key] = float(m.group(1))
+    if m.group(2) and "unit" not in item:
+        unit = m.group(2).lower()
+        item["unit"] = _UNIT_ALIASES.get(unit, unit)
+
+
+def _normalise(data: dict[str, Any]) -> dict[str, Any]:
+    """Fix common shape mistakes: measurements as a ``{name: value}`` map, values with units attached."""
+    measurements = data.get("measurements")
+    if isinstance(measurements, dict):
+        items = []
+        for name, val in measurements.items():
+            item = dict(val) if isinstance(val, dict) else {"value": val}
+            item.setdefault("name", _clean(name, "name"))
+            items.append(item)
+        data["measurements"] = items
+    for item in data.get("measurements") or []:
+        if isinstance(item, dict):
+            _split_amount(item, "value")
+    for item in data.get("changes") or []:
+        if isinstance(item, dict):
+            _split_amount(item, "amount")
+    return data
 
 
 @dataclass
@@ -228,5 +271,5 @@ def parse_order(raw: str) -> ParseResult:
     ext = extract_json(raw)
     if ext.data is None:
         return ParseResult(None, ext, ext.error)
-    order, err = validate_order(_clean(ext.data))
+    order, err = validate_order(_normalise(_clean(ext.data)))
     return ParseResult(order, ext, err)

@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from orderparser.extract import extract_json, parse_order
@@ -98,3 +100,44 @@ def test_first_error_kept_when_no_span_parses() -> None:
     ext = extract_json("{not: valid: at all} and {also: : bad}")
     assert not ext.ok
     assert ext.error.startswith("invalid JSON after repair")
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [("34 in", (34.0, "in")), ('34.5"', (34.5, "in")), ("88cm", (88.0, "cm")), ("13 inches", (13.0, "in"))],
+)
+def test_values_with_units_are_split(value, expected) -> None:
+    payload = {"garment": "blouse", "measurements": [{"name": "bust", "value": value}]}
+    res = parse_order(json.dumps(payload))
+    assert res.schema_valid, res.error
+    m = res.order.measurements[0]
+    assert (m.value, m.unit) == expected
+
+
+def test_explicit_unit_wins_over_attached_one() -> None:
+    res = parse_order('{"garment": "blouse", "measurements": [{"name": "bust", "value": "34 in", "unit": "cm"}]}')
+    assert res.order.measurements[0].unit == "cm"
+
+
+def test_unit_aliases() -> None:
+    res = parse_order('{"garment": "blouse", "changes": [{"action": "shorten", "part": "sleeve", "amount": "1", "unit": "Inches"}]}')
+    assert res.schema_valid, res.error
+    assert (res.order.changes[0].amount, res.order.changes[0].unit) == (1.0, "in")
+
+
+def test_measurements_as_mapping() -> None:
+    raw = '{"garment": "blouse", "measurements": {"bust": 34, "Sleeve Length": {"value": 6, "unit": "in"}}}'
+    res = parse_order(raw)
+    assert res.schema_valid, res.error
+    assert {(m.name, m.value) for m in res.order.measurements} == {("bust", 34.0), ("sleeve_length", 6.0)}
+
+
+def test_empty_strings_are_dropped() -> None:
+    res = parse_order('{"garment": "kurta", "deadline": "", "notes": "  "}')
+    assert res.schema_valid, res.error
+    assert res.order.deadline is None and res.order.notes is None
+
+
+def test_unparseable_value_still_fails() -> None:
+    res = parse_order('{"garment": "blouse", "measurements": [{"name": "bust", "value": "about 34"}]}')
+    assert res.json_valid and not res.schema_valid
