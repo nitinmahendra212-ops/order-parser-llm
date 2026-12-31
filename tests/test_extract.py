@@ -78,3 +78,23 @@ def test_parse_order_reports_schema_errors() -> None:
 def test_urls_survive_repair() -> None:
     ext = extract_json("{'garment': 'blouse', 'reference': {'kind': 'link', 'detail': 'https://pin.it/aB3x'},}")
     assert ext.data["reference"]["detail"] == "https://pin.it/aB3x"
+
+
+def test_smart_quotes_are_repaired() -> None:
+    ext = extract_json("{\u201cgarment\u201d: \u201ckurta\u201d, \u201cnotes\u201d: \u201cdon\u2019t fold\u201d}")
+    assert ext.ok, ext.error
+    assert ext.data == {"garment": "kurta", "notes": "don't fold"}
+    assert "smart_quotes" in ext.repairs
+
+
+def test_braces_in_chatter_before_answer_are_skipped() -> None:
+    ext = extract_json('Schema: {garment, measurements}. Answer: {"garment": "kurta"}')
+    assert ext.ok, ext.error
+    assert ext.data == {"garment": "kurta"}
+    assert "surrounding_text" in ext.repairs
+
+
+def test_first_error_kept_when_no_span_parses() -> None:
+    ext = extract_json("{not: valid: at all} and {also: : bad}")
+    assert not ext.ok
+    assert ext.error.startswith("invalid JSON after repair")

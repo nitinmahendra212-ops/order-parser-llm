@@ -16,6 +16,7 @@ from orderparser.schema import Order, validate_order
 
 _FENCE = re.compile(r"```(?:json|JSON)?\s*(.*?)(?:```|$)", re.S)
 _ENUM_KEYS = {"garment", "name", "action", "part", "kind", "unit"}
+_MAX_SPANS = 10  # later ``{`` positions to try before giving up
 
 
 @dataclass
@@ -30,9 +31,9 @@ class Extraction:
         return self.data is not None
 
 
-def _find_object(text: str) -> tuple[str, bool]:
-    """Return the first top-level ``{...}`` span and whether it was closed."""
-    start = text.find("{")
+def _find_object(text: str, start: int = 0) -> tuple[str, bool]:
+    """Return the first top-level ``{...}`` span at or after ``start`` and whether it was closed."""
+    start = text.find("{", start)
     if start < 0:
         return "", False
     depth = 0
@@ -124,7 +125,10 @@ def _strip_comments(text: str) -> str:
     return _STR_OR_COMMENT.sub(lambda m: m.group(0) if m.group(0).startswith('"') else "", text)
 
 
+_SMART_QUOTES = str.maketrans({"\u201c": '"', "\u201d": '"', "\u2018": "'", "\u2019": "'"})
+
 _REPAIRS: list[tuple[str, Any]] = [
+    ("smart_quotes", lambda s: s.translate(_SMART_QUOTES)),
     ("single_quotes", _swap_quotes),
     ("comments", _strip_comments),
     ("python_literals", lambda s: re.sub(r"(?<![\"\w])(True|False|None)(?![\"\w])",
@@ -134,27 +138,9 @@ _REPAIRS: list[tuple[str, Any]] = [
 ]
 
 
-def extract_json(raw: str) -> Extraction:
-    """Find and parse the first JSON object in ``raw``, repairing it if needed."""
-    text = raw.strip()
-    repairs: list[str] = []
-    fence = _FENCE.search(text)
-    if fence and "{" in fence.group(1):
-        text = fence.group(1)
-        repairs.append("code_fence")
-    candidate, closed = _find_object(text)
-    if not candidate:
-        return Extraction(None, False, repairs, "no JSON object found")
-    if candidate != raw.strip() and "code_fence" not in repairs:
-        repairs.append("surrounding_text")
-    try:
-        data = json.loads(candidate)
-        if isinstance(data, dict):
-            return Extraction(data, not repairs, repairs)
-    except json.JSONDecodeError:
-        pass
-
+def _repair(candidate: str, closed: bool) -> tuple[dict[str, Any] | None, list[str], str | None]:
     fixed = candidate
+    repairs: list[str] = []
     for name, fn in _REPAIRS:
         new = fn(fixed)
         if new != fixed:
@@ -166,10 +152,49 @@ def extract_json(raw: str) -> Extraction:
     try:
         data = json.loads(fixed)
     except json.JSONDecodeError as exc:
-        return Extraction(None, False, repairs, f"invalid JSON after repair: {exc.msg}")
+        return None, repairs, f"invalid JSON after repair: {exc.msg}"
     if not isinstance(data, dict):
-        return Extraction(None, False, repairs, "top-level JSON is not an object")
-    return Extraction(data, False, repairs)
+        return None, repairs, "top-level JSON is not an object"
+    return data, repairs, None
+
+
+def extract_json(raw: str) -> Extraction:
+    """Find and parse the first JSON object in ``raw``, repairing it if needed.
+
+    If the first ``{...}`` span cannot be repaired (e.g. a brace in chatter before the answer),
+    later spans are tried; the error from the first one is kept if none parse.
+    """
+    text = raw.strip()
+    prefix: list[str] = []
+    fence = _FENCE.search(text)
+    if fence and "{" in fence.group(1):
+        text = fence.group(1)
+        prefix.append("code_fence")
+    pos = text.find("{")
+    if pos < 0:
+        return Extraction(None, False, prefix, "no JSON object found")
+
+    first: Extraction | None = None
+    for _ in range(_MAX_SPANS):
+        if pos < 0:
+            break
+        candidate, closed = _find_object(text, pos)
+        repairs = list(prefix)
+        if candidate != raw.strip() and "code_fence" not in repairs:
+            repairs.append("surrounding_text")
+        try:
+            data = json.loads(candidate)
+            if isinstance(data, dict):
+                return Extraction(data, not repairs, repairs)
+        except json.JSONDecodeError:
+            pass
+        data, fixes, error = _repair(candidate, closed)
+        if data is not None:
+            return Extraction(data, False, repairs + fixes)
+        first = first or Extraction(None, False, repairs + fixes, error)
+        pos = text.find("{", pos + 1)
+    assert first is not None
+    return first
 
 
 def _clean(value: Any, key: str | None = None) -> Any:
